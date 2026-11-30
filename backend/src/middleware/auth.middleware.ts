@@ -87,7 +87,7 @@ export const requireRole = (allowedRoles: Role[]) => {
 
     // Protect Admin Privileges: Only the single designated admin account (admin@civicai.org) can access admin resources
     if (allowedRoles.includes(Role.ADMIN) && req.user.role === Role.ADMIN) {
-      if (req.user.email.toLowerCase() !== 'admin@civicai.org') {
+      if (req.user.email.toLowerCase() !== 'omyadav@gmail.com') {
         res.status(403).json({
           success: false,
           message: 'Access denied: Only the designated municipal administrator account can access this resource.',
