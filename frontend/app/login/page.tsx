@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { authPath, afterAuth, safeTask } from '@/lib/report-navigation';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
@@ -18,14 +19,11 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const [task, setTask] = useState('');
   useEffect(() => {
-    if (user) {
-      if (user.role === 'ADMIN') {
-        router.push('/admin/dashboard');
-      } else {
-        router.push('/dashboard');
-      }
-    }
+    const next = safeTask(new URLSearchParams(window.location.search).get('next'));
+    setTask(next);
+    if (user) router.replace(afterAuth(next, user.role));
   }, [user, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -43,13 +41,7 @@ export default function LoginPage() {
       if (response.success && response.data) {
         setSuccessMsg('Logged in successfully! Redirecting...');
         login(response.data.token, response.data.user);
-        setTimeout(() => {
-          if (response.data.user.role === 'ADMIN') {
-            router.push('/admin/dashboard');
-          } else {
-            router.push('/dashboard');
-          }
-        }, 800);
+
       } else {
         setError(response.message || 'Login failed. Please check your credentials.');
       }
@@ -61,11 +53,11 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-slate-50">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 sm:p-10 rounded-2xl border border-slate-200 shadow-xl shadow-slate-200/50">
+    <div className="particle-page flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-slate-50">
+      <div className="motion-enter max-w-md w-full space-y-8 bg-white p-8 sm:p-10 rounded-2xl border border-slate-200 shadow-xl shadow-slate-200/50">
         <div className="text-center space-y-2">
-          <div className="inline-flex w-12 h-12 rounded-xl bg-teal-500 text-slate-950 items-center justify-center shadow-md">
-            <ShieldAlert className="w-7 h-7" />
+          <div className="brand-logo inline-flex rounded-xl bg-white px-4 py-2 shadow-sm ring-1 ring-slate-100">
+            <img src="/civicai-logo.png" alt="CivicAI" className="h-10 w-auto" />
           </div>
           <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
             Sign In to CivicAI
@@ -153,7 +145,7 @@ export default function LoginPage() {
 
         <p className="text-center text-xs text-slate-500 pt-2">
           Don&apos;t have an account yet?{' '}
-          <Link href="/register" className="font-semibold text-teal-600 hover:text-teal-700 underline">
+          <Link href={authPath('register', task)} className="font-semibold text-teal-600 hover:text-teal-700 underline">
             Register here
           </Link>
         </p>

@@ -458,9 +458,7 @@ class GeminiVisionService:
 
         prompt = (
             "You are CivicAI Vision, an expert civic infrastructure inspection and triage intelligence system.\n"
-            "Analyze the provided photograph along with citizen complaint title and description.\n\n"
-            f"Citizen Complaint Title: {title}\n"
-            f"Citizen Description: {description}\n\n"
+            "Classify the visible issue using only evidence in the photograph.\n\n"
             "INSTRUCTIONS:\n"
             "1. Inspect the photograph carefully to identify the primary observable civic defect.\n"
             "2. Map the defect strictly to one of these verified categories:\n"

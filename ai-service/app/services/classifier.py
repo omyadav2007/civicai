@@ -109,16 +109,16 @@ class IssueClassifier:
         phrase matching, and normalized confidence distribution.
         """
         combined_text = f"{title} {title} {description}".lower()  # Title weighted x2
-        tokens = self._preprocess(combined_text)
-        
+        combined_text = re.sub(r"\b(?:path[ -]?holes?|pot[ -]holes?)\b", "pothole", combined_text)
+
         scores: Dict[str, float] = {cat: 0.1 for cat in self.categories}
         matched_indicators: Dict[str, List[str]] = {cat: [] for cat in self.categories}
 
         for cat, phrases in self.vocabulary.items():
             for phrase in phrases:
-                if phrase in combined_text:
+                if re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", combined_text):
                     # Multi-word exact phrase match gets higher weight
-                    weight = 5.0 if " " in phrase else 1.5
+                    weight = 5.0 if " " in phrase or phrase in {"pothole", "potholes"} else 1.5
                     scores[cat] += weight
                     matched_indicators[cat].append(phrase)
 

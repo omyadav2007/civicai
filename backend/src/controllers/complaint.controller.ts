@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { unlink } from 'node:fs/promises';
 import { prisma } from '../config/prisma';
 import { createComplaintSchema } from '../validators/complaint.validator';
 import { ComplaintCategory, ComplaintStatus, Role } from '@prisma/client';
@@ -22,60 +23,22 @@ export const createComplaint = async (
     const singleFile = req.file as Express.Multer.File | undefined;
     const uploadedFiles = files && files.length > 0 ? files : singleFile ? [singleFile] : [];
 
-    // Initial persistent save in database transaction
-    const initialComplaint = await prisma.$transaction(async (tx) => {
-      const newComplaint = await tx.complaint.create({
-        data: {
-          title: validatedData.title.trim(),
-          description: validatedData.description.trim(),
-          category: validatedData.category as ComplaintCategory,
-          latitude: validatedData.latitude !== undefined && validatedData.latitude !== null ? validatedData.latitude : null,
-          longitude: validatedData.longitude !== undefined && validatedData.longitude !== null ? validatedData.longitude : null,
-          address: validatedData.address.trim(),
-          citizenId: req.user!.id,
-          status: ComplaintStatus.SUBMITTED,
-        },
-      });
-
-      // Save images if any
-      if (uploadedFiles.length > 0) {
-        await tx.complaintImage.createMany({
-          data: uploadedFiles.map((file) => ({
-            complaintId: newComplaint.id,
-            imageUrl: `/uploads/${file.filename}`,
-            imageType: file.mimetype,
-          })),
+    let reportText = { title: validatedData.title.trim(), description: validatedData.description.trim() };
+    if (validatedData.textLanguage === 'auto') {
+      try {
+        reportText = await aiService.translateReport(reportText.title, reportText.description);
+      } catch {
+        await Promise.allSettled(uploadedFiles.map(file => unlink(file.path)));
+        res.status(503).json({
+          success: false,
+          message: 'English translation is temporarily unavailable. Retry, or provide English text and mark it as already in English.',
         });
+        return;
       }
-
-      // Initial status history log
-      await tx.complaintStatusHistory.create({
-        data: {
-          complaintId: newComplaint.id,
-          previousStatus: null,
-          newStatus: ComplaintStatus.SUBMITTED,
-        },
-      });
-
-      return tx.complaint.findUnique({
-        where: { id: newComplaint.id },
-        include: {
-          images: true,
-          statusHistory: {
-            orderBy: { changedAt: 'asc' },
-          },
-        },
-      });
-    });
-
-    if (!initialComplaint) {
-      res.status(500).json({ success: false, message: 'Failed to record complaint in database.' });
-      return;
     }
 
     // Prepare candidate complaints for duplicate detection
     const candidates = await prisma.complaint.findMany({
-      where: { id: { not: initialComplaint.id } },
       take: 30,
       orderBy: { createdAt: 'desc' },
       select: {
@@ -104,36 +67,44 @@ export const createComplaint = async (
     const firstImage = uploadedFiles[0];
     const imagePath = firstImage ? `/uploads/${firstImage.filename}` : undefined;
 
-    // Run Sprint 3 AI Intelligence Pipeline (Gemini Vision + Routing + Priority)
     let aiResult;
     try {
-      aiResult = await aiService.runFullAnalysis(
-        {
-          id: initialComplaint.id,
-          title: initialComplaint.title,
-          description: initialComplaint.description,
-          category: initialComplaint.category,
-          latitude: initialComplaint.latitude ? Number(initialComplaint.latitude) : null,
-          longitude: initialComplaint.longitude ? Number(initialComplaint.longitude) : null,
-          createdAt: initialComplaint.createdAt,
-          imagePath,
-          imageMime: firstImage?.mimetype,
-        },
-        candidateItems
-      );
-    } catch (e: any) {
-      console.warn('[ComplaintController] Direct AI analysis encountered error; generating fallback:', e.message);
+      aiResult = await aiService.runFullAnalysis({
+        ...reportText,
+        category: validatedData.category,
+        latitude: validatedData.latitude,
+        longitude: validatedData.longitude,
+        imagePath,
+        imageMime: firstImage?.mimetype,
+      }, candidateItems);
+    } catch (error) {
+      await Promise.allSettled(uploadedFiles.map(file => unlink(file.path)));
+      throw error;
     }
 
-    // Persist AI analysis and deterministic department assignment (Always Assign Policy)
-    let finalComplaint = initialComplaint;
-
-    if (aiResult) {
-      try {
-        await prisma.aiAnalysis.upsert({
-          where: { complaintId: initialComplaint.id },
+    const finalComplaint = await prisma.complaint.create({
+      data: {
+        ...reportText,
+        address: validatedData.address.trim(),
+        latitude: validatedData.latitude,
+        longitude: validatedData.longitude,
+        citizenId: req.user.id,
+        status: ComplaintStatus.SUBMITTED,
+        category: aiResult.predictedCategory,
+        department: aiResult.assignedDepartment,
+        assignmentMethod: aiResult.assignmentMethod,
+        assignmentReason: aiResult.assignmentReason,
+        assignedAt: new Date(),
+        requiresHumanReview: aiResult.requiresHumanReview,
+        priority: aiResult.calculatedPriority,
+        severity: aiResult.estimatedSeverity,
+        images: { create: uploadedFiles.map(file => ({
+          imageUrl: `/uploads/${file.filename}`,
+          imageType: file.mimetype,
+        })) },
+        statusHistory: { create: { newStatus: ComplaintStatus.SUBMITTED } },
+        aiAnalysis: {
           create: {
-            complaintId: initialComplaint.id,
             predictedCategory: aiResult.predictedCategory,
             categoryConfidence: aiResult.categoryConfidence,
             categoryExplanation: aiResult.categoryExplanation,
@@ -154,56 +125,10 @@ export const createComplaint = async (
             requiresHumanReview: aiResult.requiresHumanReview,
             uncertaintyReason: aiResult.uncertaintyReason,
           },
-          update: {
-            predictedCategory: aiResult.predictedCategory,
-            categoryConfidence: aiResult.categoryConfidence,
-            categoryExplanation: aiResult.categoryExplanation,
-            estimatedSeverity: aiResult.estimatedSeverity,
-            severityScore: aiResult.severityScore,
-            severityExplanation: aiResult.severityExplanation,
-            priorityScore: aiResult.priorityScore,
-            calculatedPriority: aiResult.calculatedPriority,
-            priorityExplanation: aiResult.priorityExplanation,
-            duplicateCandidateIds: aiResult.duplicateCandidateIds,
-            duplicateDetails: aiResult.duplicateDetails,
-            modelMetadata: aiResult.modelMetadata,
-            provider: aiResult.provider,
-            modelName: aiResult.modelName,
-            visualDescription: aiResult.visualDescription,
-            visualEvidence: aiResult.visualEvidence,
-            processingStatus: aiResult.processingStatus,
-            requiresHumanReview: aiResult.requiresHumanReview,
-            uncertaintyReason: aiResult.uncertaintyReason,
-          },
-        });
-
-        // Always assign the department and update priority/severity
-        const updated = await prisma.complaint.update({
-          where: { id: initialComplaint.id },
-          data: {
-            department: aiResult.assignedDepartment,
-            assignmentMethod: aiResult.assignmentMethod,
-            assignedAt: new Date(),
-            assignmentReason: aiResult.assignmentReason,
-            requiresHumanReview: aiResult.requiresHumanReview,
-            priority: aiResult.calculatedPriority,
-            severity: aiResult.estimatedSeverity,
-            category: aiResult.predictedCategory,
-          },
-          include: {
-            images: true,
-            statusHistory: { orderBy: { changedAt: 'asc' } },
-            aiAnalysis: true,
-          },
-        });
-
-        if (updated) {
-          finalComplaint = updated;
-        }
-      } catch (err: any) {
-        console.error('[ComplaintController] Error persisting AI analysis & assignment:', err.message);
-      }
-    }
+        },
+      },
+      include: { images: true, statusHistory: true, aiAnalysis: true },
+    });
 
     res.status(201).json({
       success: true,

@@ -7,11 +7,11 @@ import AdminSidebar from '@/components/AdminSidebar';
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <AdminGuard>
-      <div className="flex-1 flex flex-col md:flex-row min-h-[calc(100vh-4rem)] bg-slate-100/60">
+      <div className="admin-shell">
         <AdminSidebar />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-[1600px] w-full mx-auto">
+        <section className="admin-content" aria-label="Admin workspace">
           {children}
-        </main>
+        </section>
       </div>
     </AdminGuard>
   );

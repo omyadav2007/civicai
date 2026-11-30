@@ -5,6 +5,7 @@
 
 # Build Outputs
 **/.next/
+**/.next-build-check/
 **/out/
 **/dist/
 **/build/

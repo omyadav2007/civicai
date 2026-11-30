@@ -2,12 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import AdminReportQueue from '@/components/AdminReportQueue';
 import { api } from '@/lib/api';
 import { AdminDashboardData } from '@/types';
-import { formatDate, formatCategory, formatDepartment } from '@/lib/utils';
-import StatusBadge from '@/components/StatusBadge';
-import PriorityBadge from '@/components/PriorityBadge';
-import CategoryBadge from '@/components/CategoryBadge';
+import { formatCategory, formatDepartment } from '@/lib/utils';
 import {
   Inbox,
   Clock,
@@ -15,14 +13,10 @@ import {
   CheckCircle2,
   AlertTriangle,
   Copy,
-  ArrowUpRight,
   TrendingUp,
   Search,
-  Filter,
   Layers,
   Sparkles,
-  MapPin,
-  Calendar,
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
@@ -94,19 +88,18 @@ export default function AdminDashboardPage() {
   });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 motion-grid">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <span className="text-xs font-bold text-teal-600 uppercase tracking-widest flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />
-            Live Municipal Command Center
+            CivicAI administration
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-0.5">
-            Admin Operations Dashboard
+            Operations overview
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            Real-time civic incident intelligence, dispatch triage, and AI duplicate detection.
+            Review new reports and monitor municipal workload.
           </p>
         </div>
 
@@ -119,11 +112,11 @@ export default function AdminDashboardPage() {
             Refresh Data
           </button>
           <Link
-            href="/admin/complaints"
+            href="/admin/complaints?status=SUBMITTED"
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-semibold shadow-sm transition-all"
           >
             <Inbox className="w-3.5 h-3.5" />
-            Manage All ({kpi.total})
+            Open triage queue
           </Link>
         </div>
       </div>
@@ -191,16 +184,57 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      {/* Recent Activity Table */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden space-y-4 p-5 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Recent reports</h2>
+            <p className="text-xs text-slate-500">Search the latest reports or open the full queue.</p>
+          </div>
+
+          {/* Quick Filters */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                aria-label="Search recent reports"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter recent..."
+                className="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
+              />
+            </div>
+            <select
+              aria-label="Recent report status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-700 font-medium"
+            >
+              <option value="">All Statuses</option>
+              <option value="SUBMITTED">Submitted</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="RESOLVED">Resolved</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+          </div>
+        </div>
+
+
+        {filteredRecent.length ? <AdminReportQueue reports={filteredRecent.slice(0, 6)} /> :
+          <p className="py-6 text-center text-sm text-slate-600" role="status">No recent reports match your filters.</p>}
+        <Link href="/admin/complaints" className="admin-report-action">View all reports</Link>
+      </div>
+
       {/* Sprint 3: Gemini Vision & Automatic Assignment Metrics */}
       <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-teal-950 p-5 rounded-2xl text-white border border-slate-800 shadow-sm space-y-3">
         <div className="flex items-center justify-between border-b border-slate-700/80 pb-2">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-teal-400" />
             <h3 className="text-xs font-bold uppercase tracking-wider text-teal-300">
-              Automatic Municipal Routing & Triage Telemetry
+              Report routing
             </h3>
           </div>
-          <span className="text-[10px] font-mono text-slate-400">Gemini Vision Multi-Factor Pipeline</span>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -219,19 +253,19 @@ export default function AdminDashboardPage() {
           <div className="bg-slate-800/80 p-3 rounded-xl border border-slate-700/80 space-y-1">
             <span className="text-[10px] text-slate-400 uppercase font-semibold block">Flagged for Review</span>
             <div className="text-xl font-black text-amber-300">{kpi.requiresReview ?? 0}</div>
-            <div className="text-[10px] text-slate-400">Confidence &lt; 85% or OTHER</div>
+            <div className="text-[10px] text-slate-400">Marked for staff review</div>
           </div>
 
           <div className="bg-slate-800/80 p-3 rounded-xl border border-slate-700/80 space-y-1">
             <span className="text-[10px] text-slate-400 uppercase font-semibold block">Processing Failures</span>
             <div className="text-xl font-black text-emerald-400">{kpi.processingFailures ?? 0}</div>
-            <div className="text-[10px] text-slate-400">0% unhandled failures</div>
+            <div className="text-[10px] text-slate-400">Reports with processing errors</div>
           </div>
         </div>
       </div>
 
       {/* Analytics Distributions Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-4 items-start">
         {/* Category Breakdown */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -270,7 +304,7 @@ export default function AdminDashboardPage() {
               return (
                 <div key={p.priority} className="space-y-1">
                   <div className="flex justify-between text-xs">
-                    <span className="font-medium text-slate-700">{p.priority}</span>
+                    <span className="font-medium text-slate-700">{formatCategory(p.priority)}</span>
                     <span className="text-slate-400 font-mono text-[11px]">{p.count} ({pct}%)</span>
                   </div>
                   <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
@@ -296,7 +330,7 @@ export default function AdminDashboardPage() {
               return (
                 <div key={s.status} className="space-y-1">
                   <div className="flex justify-between text-xs">
-                    <span className="font-medium text-slate-700">{s.status}</span>
+                    <span className="font-medium text-slate-700">{formatCategory(s.status)}</span>
                     <span className="text-slate-400 font-mono text-[11px]">{s.count} ({pct}%)</span>
                   </div>
                   <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
@@ -333,113 +367,6 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Recent Activity Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden space-y-4 p-5 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Recent Complaints Queue</h2>
-            <p className="text-xs text-slate-500">Live feed of recent citizen hazard submissions</p>
-          </div>
-
-          {/* Quick Filters */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter recent..."
-                className="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500"
-              />
-            </div>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-700 font-medium"
-            >
-              <option value="">All Statuses</option>
-              <option value="SUBMITTED">Submitted</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="RESOLVED">Resolved</option>
-              <option value="REJECTED">Rejected</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-500 uppercase tracking-wider font-semibold">
-                <th className="py-3 px-3">Complaint ID</th>
-                <th className="py-3 px-3">Title & Address</th>
-                <th className="py-3 px-3">Category</th>
-                <th className="py-3 px-3">Citizen</th>
-                <th className="py-3 px-3">Severity</th>
-                <th className="py-3 px-3">Priority</th>
-                <th className="py-3 px-3">Status</th>
-                <th className="py-3 px-3">Date</th>
-                <th className="py-3 px-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredRecent.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-400 italic">
-                    No complaints match current filters.
-                  </td>
-                </tr>
-              ) : (
-                filteredRecent.map((c) => (
-                  <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3 px-3 font-mono font-semibold text-slate-600">
-                      #{c.id.slice(0, 8).toUpperCase()}
-                    </td>
-                    <td className="py-3 px-3 max-w-[240px]">
-                      <div className="font-bold text-slate-900 truncate">{c.title}</div>
-                      <div className="text-[11px] text-slate-400 truncate flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-teal-600" />
-                        {c.address}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap">
-                      <CategoryBadge category={c.category} />
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap">
-                      <div className="font-medium text-slate-800">{c.citizen?.name || 'Citizen'}</div>
-                      <div className="text-[10px] text-slate-400">{c.citizen?.email}</div>
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap">
-                      <span className="font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-[11px]">
-                        {c.severity}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap">
-                      <PriorityBadge priority={c.priority} />
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap">
-                      <StatusBadge status={c.status} size="sm" />
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap text-slate-400 font-mono text-[11px]">
-                      {formatDate(c.createdAt)}
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap text-right">
-                      <Link
-                        href={`/admin/complaints/${c.id}`}
-                        className="inline-flex items-center gap-1 px-3 py-1 bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-700 rounded-lg font-semibold transition-colors border border-slate-200"
-                      >
-                        Inspect
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   );
 }

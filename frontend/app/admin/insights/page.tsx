@@ -75,7 +75,7 @@ export default function AdminAiInsightsPage() {
   const { metrics, categoryDistribution, severityDistribution, duplicateClusters, recentAnalyses } = data;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 motion-grid">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
@@ -84,7 +84,7 @@ export default function AdminAiInsightsPage() {
             Machine Learning Intelligence Pipeline
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-0.5">
-            AI Operations & Model Telemetry
+            AI insights
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
             Explainable NLP classification, multi-factor hazard severity ratings, and Haversine duplicate clustering.
@@ -122,7 +122,7 @@ export default function AdminAiInsightsPage() {
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-1">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Human Reviews</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Flagged for review</span>
             <HelpCircle className="w-5 h-5 text-sky-500" />
           </div>
           <div className="text-3xl font-black text-sky-700">{metrics.lowConfidenceCount}</div>
@@ -204,7 +204,7 @@ export default function AdminAiInsightsPage() {
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
               <Copy className="w-4 h-4 text-teal-600" />
-              Detected Duplicate Clusters
+              Possible duplicate reports
             </h3>
             <p className="text-xs text-slate-500">
               Complaints within 500m radius that exhibit high semantic similarity to existing issues
@@ -254,9 +254,9 @@ export default function AdminAiInsightsPage() {
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
             <BrainCircuit className="w-4 h-4 text-teal-600" />
-            Recent AI Telemetry & Rationale Logs
+            Recent AI decisions
           </h3>
-          <span className="text-xs text-slate-400 font-mono">Real Inference Logs</span>
+          <span className="text-xs text-slate-400 font-mono"></span>
         </div>
 
         <div className="space-y-3">

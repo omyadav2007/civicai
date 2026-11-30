@@ -129,7 +129,7 @@ sem5Project/
 
 | Role | Email | Password | Access Level |
 |---|---|---|---|
-| **Municipal Admin Officer** | `admin@civicai.org` | `DemoPassword123!` | Full Admin Command Center (`/admin/*`) |
+| **Municipal Admin Officer** | `admin@civicai.org` | `admin1234` | Full Admin Command Center (`/admin/*`) |
 | **Citizen Account** | `citizen@civicai.org` | `DemoPassword123!` | Citizen Portal (`/dashboard`, `/complaints/new`) |
 
 > *Both accounts have one-click quick-fill buttons on the login page (`/login`) for fast demonstration during evaluations.*

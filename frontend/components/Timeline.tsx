@@ -6,9 +6,10 @@ import { CheckCircle2, Circle, Clock, RefreshCw, XCircle } from 'lucide-react';
 interface Props {
   currentStatus: ComplaintStatus;
   history?: ComplaintStatusHistory[];
+  statusChanged?: boolean;
 }
 
-export default function Timeline({ currentStatus, history = [] }: Props) {
+export default function Timeline({ currentStatus, history = [], statusChanged = false }: Props) {
   const steps: { key: ComplaintStatus; label: string; desc: string }[] = [
     {
       key: 'SUBMITTED',
@@ -47,7 +48,7 @@ export default function Timeline({ currentStatus, history = [] }: Props) {
   if (currentStatus === 'REJECTED') {
     return (
       <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-center gap-3">
-        <XCircle className="w-8 h-8 text-rose-500 flex-shrink-0" />
+        <XCircle className={`w-8 h-8 text-rose-500 flex-shrink-0 ${statusChanged ? 'status-just-changed' : ''}`} />
         <div>
           <h4 className="font-semibold text-rose-800 text-sm">Complaint Closed / Rejected</h4>
           <p className="text-xs text-rose-600 mt-0.5">
@@ -81,18 +82,18 @@ export default function Timeline({ currentStatus, history = [] }: Props) {
                 className="flex items-center sm:flex-col sm:text-center gap-3 sm:gap-2 bg-white sm:bg-transparent p-3 sm:p-0 rounded-lg border sm:border-0 border-slate-200"
               >
                 <div
-                  className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm transition-all flex-shrink-0 ${
+                  className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm transition-all flex-shrink-0 ${isCurrent && statusChanged ? 'status-just-changed' : ''} ${
                     isCompleted
                       ? 'bg-teal-600 text-white shadow-sm ring-4 ring-teal-100'
                       : isCurrent
-                      ? 'bg-teal-500 text-slate-950 font-bold ring-4 ring-teal-100 animate-pulse'
+                      ? 'bg-teal-500 text-slate-950 font-bold ring-4 ring-teal-100'
                       : 'bg-slate-100 text-slate-400 border border-slate-300'
                   }`}
                 >
                   {isCompleted ? (
                     <CheckCircle2 className="w-5 h-5" />
                   ) : isCurrent ? (
-                    <RefreshCw className="w-5 h-5 animate-spin" />
+                    <RefreshCw className="w-5 h-5" />
                   ) : (
                     <span>{idx + 1}</span>
                   )}

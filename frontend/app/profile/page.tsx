@@ -74,7 +74,7 @@ export default function ProfilePage() {
 
   return (
     <div className="flex-1 bg-slate-50 py-10 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto w-full">
-      <div className="mb-8">
+      <div className="mb-8 motion-enter">
         <span className="text-xs font-semibold text-teal-600 uppercase tracking-widest">
           Account Settings
         </span>
@@ -100,7 +100,7 @@ export default function ProfilePage() {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden motion-enter motion-follow">
         {/* Profile Card Header */}
         <div className="p-6 sm:p-8 bg-gradient-to-r from-slate-900 via-slate-800 to-teal-950 text-white flex items-center gap-5">
           <div className="w-16 h-16 rounded-2xl bg-teal-500 text-slate-950 flex items-center justify-center text-2xl font-black shadow-md flex-shrink-0">

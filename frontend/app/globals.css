@@ -14,6 +14,17 @@ body {
   min-height: 100vh;
 }
 
+html { scroll-behavior: smooth; }
+::selection { background: #99f6e4; color: #0f172a; }
+:focus-visible { outline: 3px solid #14b8a6; outline-offset: 3px; }
+input:focus, select:focus, textarea:focus { outline-color: #14b8a6; }
+.hero-section { background: #0b2229; }
+.hero-grid { background-image: radial-gradient(circle at 75% 25%, rgba(45,212,191,.14), transparent 36%), linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px); background-size: auto, 48px 48px, 48px 48px; }
+.section-label { color: #0f766e; font-size: .75rem; font-weight: 800; letter-spacing: .18em; }
+.section-title { margin-top: .9rem; color: #0f172a; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.12; font-weight: 750; letter-spacing: -.04em; }
+.section-description { margin-top: 1rem; color: #64748b; line-height: 1.7; }
+.cta-panel { background-image: radial-gradient(circle at 10% 10%, rgba(45,212,191,.18), transparent 35%), radial-gradient(circle at 90% 90%, rgba(56,189,248,.15), transparent 35%); }
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

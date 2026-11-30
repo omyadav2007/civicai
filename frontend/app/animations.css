@@ -1,0 +1,105 @@
+/* Shared motion for CivicAI's public, citizen, and admin screens. */
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+}
+
+.site-navbar.navbar-scrolled {
+  box-shadow: 0 3px 14px rgb(19 45 49 / 8%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.motion-enter, .motion-grid > *) {
+    animation: civic-arrive 360ms var(--civic-ease) backwards;
+  }
+
+  :is(.motion-follow, .motion-grid > :nth-child(2)) {
+    animation-delay: 45ms;
+  }
+
+  .motion-grid > :nth-child(3) {
+    animation-delay: 90ms;
+  }
+
+  /* Keyboard focus takes precedence over an entrance or scroll effect. */
+  :is(.motion-enter, .motion-grid > *, .motion-reveal):focus-within {
+    animation: none;
+  }
+
+  .nav-mobile {
+    animation: civic-arrive 200ms var(--civic-ease) backwards;
+  }
+
+  .receipt > svg {
+    animation: civic-confirm 420ms var(--civic-ease) backwards;
+  }
+
+  .list-loading span {
+    animation: civic-loading 1.2s ease-in-out infinite alternate;
+  }
+
+  .list-loading span + span {
+    animation-delay: 180ms;
+  }
+
+  :is(.civic-button, .nav-cta, .report-link):active:not(:disabled):not([aria-disabled='true']) {
+    scale: .98;
+  }
+
+  @supports (animation-timeline: view()) {
+    .motion-reveal {
+      animation: civic-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry min(120px, 100%);
+    }
+
+    .motion-reveal:focus-within,
+    .motion-reveal:focus-visible {
+      animation: none;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is(.category-card, .civic-button, .nav-cta, .nav-brand) {
+      transition: transform 180ms var(--civic-ease);
+    }
+
+    :is(.category-card, .civic-button, .nav-cta, .nav-brand):hover:not(:disabled):not([aria-disabled='true']) {
+      transform: translateY(-2px);
+    }
+
+    .category-card-top > svg {
+      transition: transform 180ms var(--civic-ease);
+    }
+
+    .category-card:hover .category-card-top > svg {
+      transform: translate(2px, -2px);
+    }
+  }
+
+  @keyframes civic-arrive {
+    from { opacity: .64; translate: 0 9px; }
+    to { opacity: 1; translate: 0; }
+  }
+
+  @keyframes civic-confirm {
+    from { scale: .8; }
+    70% { scale: 1.09; }
+    to { scale: 1; }
+  }
+
+  @keyframes civic-loading {
+    from { opacity: .55; }
+    to { opacity: 1; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root { scroll-behavior: auto; }
+
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

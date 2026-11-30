@@ -11,6 +11,15 @@ import {
 import { config } from '../config';
 import { departmentService } from './department.service';
 
+export class GeminiAnalysisUnavailable extends Error {
+  statusCode = 503;
+  isOperational = true;
+
+  constructor() {
+    super('Gemini could not complete the report analysis. Please try again once the AI service can connect.');
+  }
+}
+
 const AI_BASE_URL = config.aiServiceUrl;
 const AI_TIMEOUT_MS = parseInt(process.env.AI_TIMEOUT_MS || '25000', 10); // 25s for vision processing
 
@@ -73,6 +82,22 @@ class AiService {
     } catch {
       return false;
     }
+  }
+
+  async translateReport(title: string, description: string): Promise<{ title: string; description: string }> {
+    const response = await this.fetchWithTimeout(`${AI_BASE_URL}/api/v1/translate-report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, description }),
+    });
+    if (!response.ok) throw new Error('Translation service unavailable');
+    const data = await response.json();
+    const translatedTitle = typeof data.title === 'string' ? data.title.trim() : '';
+    const translatedDescription = typeof data.description === 'string' ? data.description.trim() : '';
+    if (!translatedTitle || translatedTitle.length > 150 || !translatedDescription || translatedDescription.length > 2000) {
+      throw new Error('Invalid translation');
+    }
+    return { title: translatedTitle, description: translatedDescription };
   }
 
   async classify(title: string, description: string, imagePath?: string) {
@@ -190,6 +215,7 @@ class AiService {
           image_base64: base64Image,
           image_mime: mime,
           candidates,
+          require_gemini: true,
         }),
       });
 
@@ -206,19 +232,16 @@ class AiService {
         const aiDeptSuggestion = data.department_assignment?.department;
         const resolvedDept = departmentService.validateAndResolveDepartment(aiDeptSuggestion, predictedCategory);
 
-        const isFallback =
-          data.provider === 'rule-fallback' ||
-          data.classification?.provider === 'rule-fallback' ||
-          data.department_assignment?.is_fallback === true ||
-          data.department_assignment?.assignment_method === 'RULE_FALLBACK';
+        if (data.provider !== 'gemini' || data.processing_status !== 'GEMINI_COMPLETED' ||
+            data.department_assignment?.assignment_method !== 'AI_AUTO') {
+          throw new GeminiAnalysisUnavailable();
+        }
 
-        const assignmentMethod = isFallback ? AssignmentMethod.RULE_FALLBACK : AssignmentMethod.AI_AUTO;
-        const processingStatus = isFallback ? AiProcessingStatus.FALLBACK_COMPLETED : AiProcessingStatus.COMPLETED;
+        const assignmentMethod = AssignmentMethod.AI_AUTO;
+        const processingStatus = AiProcessingStatus.COMPLETED;
         const fallbackReason = data.fallback_reason || data.classification?.fallback_reason;
-        const aiProvider = isFallback ? 'rule-fallback' : (data.provider || data.classification?.provider || 'gemini');
-        const aiModel = isFallback
-          ? 'civicai-nlp-rules-v2'
-          : (data.classification?.model_name || data.classification?.method || 'gemini-3.5-flash-lite');
+        const aiProvider = 'gemini';
+        const aiModel = data.classification?.model_name || 'Gemini';
 
         return {
           predictedCategory,
@@ -260,34 +283,7 @@ class AiService {
       console.warn('[AiService] Unified multimodal analysis failed or timed out:', err.message);
     }
 
-    // Resilient fallback defaults (ALWAYS ASSIGN POLICY)
-    const fallbackCategory = (complaint.category as ComplaintCategory) || ComplaintCategory.OTHER;
-    const fallbackDept = departmentService.getDepartmentForCategory(fallbackCategory);
-
-    return {
-      predictedCategory: fallbackCategory,
-      categoryConfidence: 0.5,
-      categoryExplanation: 'CivicAI fallback classifier engaged; verified default municipal heuristic.',
-      estimatedSeverity: ComplaintSeverity.MEDIUM,
-      severityScore: 35.0,
-      severityExplanation: 'Standard default severity triage score.',
-      priorityScore: 35.0,
-      calculatedPriority: ComplaintPriority.MEDIUM,
-      priorityExplanation: 'Standard initial queue priority.',
-      duplicateCandidateIds: [],
-      duplicateDetails: [],
-      modelMetadata: { fallback: true, analyzedAt: new Date().toISOString() },
-      assignedDepartment: fallbackDept,
-      assignmentMethod: AssignmentMethod.RULE_FALLBACK,
-      assignmentReason: `Assigned to ${fallbackDept} via CivicAI deterministic fallback routing rule.`,
-      processingStatus: AiProcessingStatus.FALLBACK_COMPLETED,
-      provider: 'rule-fallback',
-      modelName: 'civicai-nlp-rules-v2',
-      visualDescription: complaint.imagePath ? 'Image cataloged for review; processed via local fallback.' : 'No photograph provided.',
-      visualEvidence: [],
-      requiresHumanReview: true,
-      uncertaintyReason: 'AI service unavailable or timed out; assigned via deterministic fallback rule.',
-    };
+    throw new GeminiAnalysisUnavailable();
   }
 }
 

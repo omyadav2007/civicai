@@ -661,6 +661,8 @@ export const triggerAiAnalysis = async (
         severity: aiResult.estimatedSeverity,
         ...(complaint.assignmentMethod !== AssignmentMethod.MANUAL
           ? {
+              category: aiResult.predictedCategory,
+              requiresHumanReview: aiResult.requiresHumanReview,
               department: aiResult.assignedDepartment,
               assignmentMethod: aiResult.assignmentMethod,
               assignmentReason: aiResult.assignmentReason,

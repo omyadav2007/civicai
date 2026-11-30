@@ -67,7 +67,7 @@ export default function AdminAnalyticsPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 motion-grid">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
@@ -76,7 +76,7 @@ export default function AdminAnalyticsPage() {
             Performance & SLA Metrics
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-0.5">
-            Municipal Workload Analytics
+            Workload analytics
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
             Average time to resolution, turnaround rates, and monthly civic volume.
@@ -118,12 +118,12 @@ export default function AdminAnalyticsPage() {
             <Clock className="w-5 h-5 text-sky-500" />
           </div>
           <div className="text-3xl font-black text-sky-700">{data.avgResolutionHours} hrs</div>
-          <div className="text-xs text-slate-400">Dispatch to on-site fix</div>
+          <div className="text-xs text-slate-400">Average for resolved reports</div>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-1">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Active Pipeline</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Active reports</span>
             <TrendingUp className="w-5 h-5 text-amber-500" />
           </div>
           <div className="text-3xl font-black text-amber-700">
@@ -138,9 +138,9 @@ export default function AdminAnalyticsPage() {
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
             <Calendar className="w-4 h-4 text-teal-600" />
-            Monthly Report Volume & Resolution Performance
+            Monthly report volume and resolution
           </h3>
-          <span className="text-xs text-slate-400 font-mono">Aggregated DB Queries</span>
+          <span className="text-xs text-slate-400 font-mono"></span>
         </div>
 
         <div className="space-y-4">

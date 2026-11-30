@@ -48,23 +48,10 @@ export class DepartmentService {
     isOverriddenByRule: boolean;
   } {
     const canonical = this.getDepartmentForCategory(category);
-    const validDepts = Object.values(Department);
-
-    if (suggestedDept && validDepts.includes(suggestedDept as Department)) {
-      const match = suggestedDept as Department;
-      // If AI recommended department aligns or is valid, accept
-      return {
-        department: match,
-        departmentName: DEPARTMENT_NAMES[match],
-        isOverriddenByRule: false,
-      };
-    }
-
-    // Default to deterministic category mapping
     return {
       department: canonical,
       departmentName: DEPARTMENT_NAMES[canonical],
-      isOverriddenByRule: true,
+      isOverriddenByRule: suggestedDept !== canonical,
     };
   }
 }

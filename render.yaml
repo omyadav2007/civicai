@@ -22,10 +22,7 @@ services:
       - key: CLIENT_URL
         sync: false # Set to your Vercel frontend URL, e.g. https://civicai.vercel.app
       - key: AI_SERVICE_URL
-        fromService:
-          type: web
-          name: civicai-ai-service
-          property: host
+        sync: false # Set to the AI service public HTTPS URL from its Render dashboard
 
   # ----------------------------------------------------------------------------
   # 2. CivicAI Python AI Intelligence Microservice

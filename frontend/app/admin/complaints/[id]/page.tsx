@@ -47,6 +47,13 @@ export default function AdminComplaintDetailPage() {
   const [newStatus, setNewStatus] = useState<ComplaintStatus>('IN_PROGRESS');
   const [statusNotes, setStatusNotes] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusChanged, setStatusChanged] = useState(false);
+
+  useEffect(() => {
+    if (!statusChanged) return;
+    const timer = window.setTimeout(() => setStatusChanged(false), 1000);
+    return () => window.clearTimeout(timer);
+  }, [statusChanged]);
 
   // Department State
   const [selectedDept, setSelectedDept] = useState<Department>('ROAD_MAINTENANCE');
@@ -80,6 +87,7 @@ export default function AdminComplaintDetailPage() {
         if (res.data.complaint.department) setSelectedDept(res.data.complaint.department);
         if (res.data.complaint.category) setCorrectedCategory(res.data.complaint.category);
         if (res.data.complaint.severity) setCorrectedSeverity(res.data.complaint.severity);
+        return res.data.complaint.status as ComplaintStatus;
       } else {
         setError(res.message || 'Complaint details not found.');
       }
@@ -97,6 +105,7 @@ export default function AdminComplaintDetailPage() {
   // Handle Status Update
   const handleUpdateStatus = async (e: React.FormEvent) => {
     e.preventDefault();
+    setStatusChanged(false);
     setUpdatingStatus(true);
     setActionSuccess(null);
     try {
@@ -107,7 +116,8 @@ export default function AdminComplaintDetailPage() {
       if (res.success) {
         setActionSuccess(res.message);
         setStatusNotes('');
-        await fetchComplaintDetails();
+        const refreshedStatus = await fetchComplaintDetails();
+        if (refreshedStatus === newStatus && complaint?.status !== refreshedStatus) setStatusChanged(true);
       } else {
         setError(res.message || 'Status update failed.');
       }
@@ -242,7 +252,7 @@ export default function AdminComplaintDetailPage() {
   const ai = complaint.aiAnalysis;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 motion-grid">
       {/* Top Breadcrumb & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
@@ -299,7 +309,7 @@ export default function AdminComplaintDetailPage() {
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
               Audit Status Lifecycle
             </h2>
-            <Timeline currentStatus={complaint.status} history={complaint.statusHistory || []} />
+            <Timeline currentStatus={complaint.status} history={complaint.statusHistory || []} statusChanged={statusChanged} />
           </div>
 
           {/* AI Intelligence Dossier */}
@@ -330,6 +340,7 @@ export default function AdminComplaintDetailPage() {
                 <div className="flex flex-wrap items-center gap-2 text-[11px] pb-1">
                   {(() => {
                     const isGemini = (ai.provider === 'gemini' || ai.provider === 'gemini-vision') && complaint.assignmentMethod !== 'RULE_FALLBACK';
+                    const isTextAnalysis = isGemini && ai.modelMetadata?.method === 'gemini-text';
                     return (
                       <>
                         <span className={`px-2.5 py-0.5 rounded-full font-semibold font-mono border ${
@@ -337,13 +348,15 @@ export default function AdminComplaintDetailPage() {
                             ? 'bg-teal-500/20 text-teal-300 border-teal-500/30'
                             : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
                         }`}>
-                          Provider: {isGemini ? 'Google Gemini Vision' : 'CivicAI Rule Fallback'}
+                          Provider: {isTextAnalysis ? 'Google Gemini' : isGemini ? 'Google Gemini Vision' : 'CivicAI Rule Fallback'}
                         </span>
                         <span className="px-2.5 py-0.5 rounded-full bg-slate-700/80 text-slate-300 font-mono">
                           Model: {ai.modelName || (isGemini ? 'gemini-3.5-flash-lite' : 'civicai-nlp-rules-v2')}
                         </span>
                         <span className="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 font-semibold">
-                          Method: {complaint.assignmentMethod ? formatAssignmentMethod(complaint.assignmentMethod) : 'AI Auto'}
+                          Method: {isTextAnalysis && complaint.assignmentMethod === 'AI_AUTO'
+                            ? 'Automatic AI Assignment (Gemini Text)'
+                            : complaint.assignmentMethod ? formatAssignmentMethod(complaint.assignmentMethod) : 'AI Auto'}
                         </span>
                         {(complaint.requiresHumanReview || ai.requiresHumanReview) && (
                           <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">
